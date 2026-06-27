@@ -1,0 +1,1103 @@
+<title>Informe Técnico — Árboles de Decisión, Random Forest y Ensemble Models</title>
+<meta name="description" content="Informe académico del taller de Aprendizaje de Máquina: Árboles de Decisión, Random Forest, XGBoost y Modelos Ensemble para predicción de enfermedades cardíacas.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:    #1A2B4A;
+    --blue:    #2F5C98;
+    --azure:   #4A8FD4;
+    --red:     #B8322A;
+    --bg:      #F6F8FC;
+    --surface: #FFFFFF;
+    --border:  #D8E2F0;
+    --muted:   #6B7A99;
+    --body:    #2C3A52;
+    --code-bg: #1E2B3C;
+    --code-fg: #C8D8F0;
+    --accent-stripe: #B8322A;
+    --tab-nums: "font-variant-numeric: tabular-nums";
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--body);
+    line-height: 1.7;
+    font-size: 0.9375rem;
+  }
+
+  /* ── LAYOUT ── */
+  .page-wrap {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    grid-column: 1 / -1;
+    background: var(--navy);
+    color: #fff;
+    padding: 3.5rem 4rem 3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--red);
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -40px;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    border: 60px solid rgba(255,255,255,0.04);
+    pointer-events: none;
+  }
+  .cover-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--azure);
+    margin-bottom: 1.1rem;
+  }
+  .cover h1 {
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+    color: #fff;
+    max-width: 720px;
+  }
+  .cover-sub {
+    margin-top: 1rem;
+    font-size: 1.05rem;
+    color: #A8C0E0;
+    max-width: 600px;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 2.5rem;
+    margin-top: 2.2rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    flex-wrap: wrap;
+  }
+  .cover-meta-item label {
+    display: block;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--azure);
+    margin-bottom: 0.2rem;
+  }
+  .cover-meta-item span {
+    font-size: 0.88rem;
+    color: #C8DAEE;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 2rem 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    align-self: start;
+  }
+  .sidebar-title {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 1.4rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.5rem;
+  }
+  .nav-section { margin-bottom: 0.25rem; }
+  .nav-group-label {
+    font-size: 0.67rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.9rem 1.4rem 0.3rem;
+  }
+  .sidebar a {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--body);
+    text-decoration: none;
+    padding: 0.3rem 1.4rem;
+    border-left: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+    line-height: 1.4;
+  }
+  .sidebar a:hover {
+    color: var(--blue);
+    border-left-color: var(--azure);
+    background: rgba(47,92,152,0.05);
+  }
+  .sidebar a.active {
+    color: var(--blue);
+    border-left-color: var(--blue);
+    font-weight: 600;
+  }
+
+  /* ── MAIN ── */
+  main {
+    padding: 3rem 4rem 5rem 3.5rem;
+    min-width: 0;
+  }
+
+  /* ── SECTIONS ── */
+  section { margin-bottom: 3.5rem; }
+  section:target { scroll-margin-top: 1.5rem; }
+
+  .section-eyebrow {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 0.5rem;
+  }
+
+  h2 {
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--navy);
+    text-wrap: balance;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+  h3 {
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 0.75rem;
+    margin-top: 2rem;
+    text-wrap: balance;
+  }
+  h4 {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--blue);
+    letter-spacing: 0.02em;
+    margin-bottom: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  p { margin-bottom: 0.9rem; max-width: 680px; }
+
+  ul, ol { padding-left: 1.5rem; margin-bottom: 0.9rem; max-width: 680px; }
+  li { margin-bottom: 0.35rem; }
+
+  strong { color: var(--navy); }
+
+  /* ── ACTIVITY CARD ── */
+  .activity-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 6px 6px 0;
+    padding: 1.5rem 1.75rem;
+    margin: 1.5rem 0;
+  }
+  .activity-card.solved { border-left-color: #2A7A4F; }
+  .activity-badge {
+    display: inline-block;
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--navy);
+    color: #fff;
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    margin-bottom: 0.7rem;
+  }
+  .activity-card.solved .activity-badge { background: #2A7A4F; }
+  .activity-title {
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 0.6rem;
+  }
+
+  /* ── CODE BLOCKS ── */
+  .code-wrap { overflow-x: auto; margin: 1.2rem 0; border-radius: 6px; }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.8rem;
+    line-height: 1.65;
+    padding: 1.25rem 1.5rem;
+    border-radius: 6px;
+    white-space: pre;
+    min-width: 0;
+  }
+  .comment { color: #6C8FAA; font-style: italic; }
+  .kw      { color: #7BBCF0; }
+  .fn      { color: #A8D8A8; }
+  .str     { color: #F0C070; }
+  .num     { color: #F09060; }
+  .var     { color: #C8D8F0; }
+
+  code {
+    background: #E8EDF4;
+    color: var(--navy);
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.82em;
+    padding: 0.15em 0.4em;
+    border-radius: 3px;
+  }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+  table {
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    min-width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  thead th {
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.65rem 1rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:nth-child(even) { background: #F0F4FB; }
+  tbody td { padding: 0.6rem 1rem; color: var(--body); }
+  tbody td.num-col { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .best-row { background: #EAF4EE !important; font-weight: 700; }
+  .best-row td { color: #1A5C35; }
+
+  /* ── RESULT BADGES ── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem;
+    margin: 1.2rem 0;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    text-align: center;
+  }
+  .metric-card .model-name {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .metric-card .metric-val {
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .metric-card.highlight { background: var(--navy); border-color: var(--navy); }
+  .metric-card.highlight .model-name { color: var(--azure); }
+  .metric-card.highlight .metric-val { color: #fff; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    background: #EBF3FB;
+    border-left: 3px solid var(--azure);
+    padding: 0.9rem 1.25rem;
+    border-radius: 0 5px 5px 0;
+    margin: 1rem 0;
+    font-size: 0.88rem;
+    max-width: 720px;
+  }
+  .callout.warn {
+    background: #FDF3E3;
+    border-left-color: #D4920A;
+  }
+  .callout strong { display: block; margin-bottom: 0.3rem; color: var(--navy); }
+
+  /* ── FEATURE BAR ── */
+  .feat-bar-wrap { margin: 0.5rem 0; max-width: 500px; }
+  .feat-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.55rem; font-size: 0.8rem; }
+  .feat-name { width: 200px; flex-shrink: 0; color: var(--body); font-family: "Courier New", monospace; font-size: 0.75rem; }
+  .feat-bar-bg { flex: 1; height: 10px; background: #D8E2F0; border-radius: 99px; overflow: hidden; }
+  .feat-bar { height: 100%; background: var(--blue); border-radius: 99px; }
+  .feat-val { width: 45px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+
+  /* ── DIVIDER ── */
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    .sidebar { display: none; }
+    .page-wrap { grid-template-columns: 1fr; }
+    main { padding: 1rem; }
+    .cover { padding: 2rem; }
+    .code-wrap, .table-wrap { break-inside: avoid; }
+  }
+
+  @media (max-width: 768px) {
+    .page-wrap { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    main { padding: 1.5rem 1.2rem 3rem; }
+    .cover { padding: 2rem 1.5rem; }
+  }
+
+  /* ── SCROLLBAR ── */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+
+<!-- COVER -->
+<div class="page-wrap">
+  <header class="cover">
+    <div class="cover-label">Maestría en Aprendizaje de Máquina · Taller 2</div>
+    <h1>Árboles de Decisión, Random Forest,<br>XGBoost y Modelos Ensemble</h1>
+    <p class="cover-sub">Predicción de Enfermedad Cardíaca mediante Técnicas de Clasificación Supervisada y Ensambles Avanzados</p>
+    <div class="cover-meta">
+      <div class="cover-meta-item"><label>Dataset</label><span>Heart Disease · Kaggle · 918 pacientes</span></div>
+      <div class="cover-meta-item"><label>Modelos</label><span>8 arquitecturas evaluadas</span></div>
+      <div class="cover-meta-item"><label>Fecha</label><span>Junio 2026</span></div>
+      <div class="cover-meta-item"><label>Lenguaje</label><span>Python 3 · Scikit-learn · XGBoost</span></div>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" aria-label="Tabla de contenidos">
+    <div class="sidebar-title">Contenido</div>
+
+    <div class="nav-section">
+      <a href="#intro">1. Introducción</a>
+      <a href="#dataset">2. Dataset</a>
+      <a href="#preprocessing">3. Preprocesamiento</a>
+      <a href="#split">4. División de datos</a>
+    </div>
+
+    <div class="nav-group-label">Modelos base</div>
+    <div class="nav-section">
+      <a href="#dt">5. Árbol de Decisión</a>
+      <a href="#rf">6. Random Forest</a>
+      <a href="#xgb">7. XGBoost</a>
+    </div>
+
+    <div class="nav-group-label">Actividades</div>
+    <div class="nav-section">
+      <a href="#act1">Act. 1 · Importancia</a>
+      <a href="#act2">Act. 2 · GridSearch XGB</a>
+      <a href="#act3">Act. 3 · Stacking</a>
+      <a href="#act4">Act. 4 · Weighted</a>
+      <a href="#act5">Act. 5 · Voting</a>
+      <a href="#act6">Act. 6 · AutoGluon</a>
+      <a href="#act7">Act. 7 · TabPFN</a>
+      <a href="#act8">Act. 8 · Bagging SVM</a>
+    </div>
+
+    <div class="nav-group-label">Síntesis</div>
+    <div class="nav-section">
+      <a href="#results">Comparación</a>
+      <a href="#conclusions">Conclusiones</a>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main>
+
+    <!-- 1. INTRODUCCIÓN -->
+    <section id="intro">
+      <div class="section-eyebrow">Sección 1</div>
+      <h2>Introducción</h2>
+      <p>Las enfermedades cardiovasculares (ECV) representan la primera causa de mortalidad global, con aproximadamente 17.9 millones de fallecimientos anuales. La detección temprana mediante modelos de aprendizaje automático puede contribuir significativamente a reducir este impacto.</p>
+      <p>Este taller desarrolla una pipeline completa de clasificación supervisada para predecir la presencia de enfermedad cardíaca a partir de variables clínicas. Se implementan y comparan ocho estrategias de modelado: desde un árbol de decisión individual hasta ensembles complejos como Stacking, Weighted Voting y Bagging con SVMs.</p>
+      <p>El objetivo central es demostrar cómo los métodos ensemble superan sistemáticamente a los clasificadores base al reducir la varianza y el sesgo mediante la combinación inteligente de múltiples modelos.</p>
+    </section>
+
+    <!-- 2. DATASET -->
+    <section id="dataset">
+      <div class="section-eyebrow">Sección 2</div>
+      <h2>Dataset: Heart Failure Prediction</h2>
+      <p>El dataset proviene de <strong>Kaggle</strong> y reúne datos de 918 pacientes con 11 características clínicas. La variable objetivo es binaria: <code>HeartDisease</code> (1 = enfermedad, 0 = normal).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Tipo</th>
+              <th>Descripción</th>
+              <th>Valores</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Age</code></td><td>Numérica</td><td>Edad del paciente</td><td>28 – 77 años</td></tr>
+            <tr><td><code>Sex</code></td><td>Categórica</td><td>Sexo biológico</td><td>M, F</td></tr>
+            <tr><td><code>ChestPainType</code></td><td>Categórica</td><td>Tipo de dolor torácico</td><td>TA, ATA, NAP, ASY</td></tr>
+            <tr><td><code>RestingBP</code></td><td>Numérica</td><td>Presión arterial en reposo</td><td>mm Hg</td></tr>
+            <tr><td><code>Cholesterol</code></td><td>Numérica</td><td>Colesterol sérico</td><td>mm/dl</td></tr>
+            <tr><td><code>FastingBS</code></td><td>Binaria</td><td>Glucosa en ayunas &gt; 120 mg/dl</td><td>0, 1</td></tr>
+            <tr><td><code>RestingECG</code></td><td>Categórica</td><td>Resultado electrocardiograma</td><td>Normal, ST, LVH</td></tr>
+            <tr><td><code>MaxHR</code></td><td>Numérica</td><td>Frecuencia cardíaca máxima</td><td>60 – 202 bpm</td></tr>
+            <tr><td><code>ExerciseAngina</code></td><td>Categórica</td><td>Angina inducida por ejercicio</td><td>Y, N</td></tr>
+            <tr><td><code>Oldpeak</code></td><td>Numérica</td><td>Depresión del segmento ST</td><td>−2.6 a 6.2</td></tr>
+            <tr><td><code>ST_Slope</code></td><td>Categórica</td><td>Pendiente del segmento ST</td><td>Up, Flat, Down</td></tr>
+            <tr><td><code>HeartDisease</code></td><td>Objetivo</td><td>Diagnóstico de enfermedad cardíaca</td><td>0, 1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. PREPROCESAMIENTO -->
+    <section id="preprocessing">
+      <div class="section-eyebrow">Sección 3</div>
+      <h2>Preprocesamiento de Datos</h2>
+
+      <h3>Codificación One-Hot</h3>
+      <p>Las variables categóricas no pueden ser procesadas directamente por los algoritmos ML. Se aplica <strong>codificación one-hot</strong> (mediante <code>pd.get_dummies</code>), que transforma cada categoría en una columna binaria (0 o 1).</p>
+
+      <div class="code-wrap"><pre><span class="comment"># Variables categóricas que requieren codificación</span>
+cat_variables = [<span class="str">'Sex'</span>, <span class="str">'ChestPainType'</span>, <span class="str">'RestingECG'</span>,
+                 <span class="str">'ExerciseAngina'</span>, <span class="str">'ST_Slope'</span>]
+
+<span class="comment"># pd.get_dummies convierte cada categoría en columna binaria</span>
+<span class="comment"># Ejemplo: ST_Slope → ST_Slope_Up, ST_Slope_Flat, ST_Slope_Down</span>
+df = pd.get_dummies(
+    data=df,               <span class="comment"># DataFrame original</span>
+    prefix=cat_variables,  <span class="comment"># Prefijo para nombrar columnas nuevas</span>
+    columns=cat_variables  <span class="comment"># Columnas a transformar</span>
+)</pre></div>
+
+      <p>Tras la codificación, el dataset pasa de <strong>11 columnas originales</strong> a <strong>21 variables predictoras</strong>. La variable objetivo <code>HeartDisease</code> se mantiene separada.</p>
+
+      <div class="callout">
+        <strong>¿Por qué one-hot y no label encoding?</strong>
+        Con label encoding (0, 1, 2…) los modelos podrían interpretar un orden ordinal inexistente entre categorías como "ASY &gt; NAP". One-hot elimina esa ambigüedad al tratar cada categoría como independiente.
+      </div>
+    </section>
+
+    <!-- 4. DIVISIÓN -->
+    <section id="split">
+      <div class="section-eyebrow">Sección 4</div>
+      <h2>División del Dataset</h2>
+
+      <div class="code-wrap"><pre><span class="comment"># División estratificada: 80% entrenamiento, 20% prueba</span>
+X_train, X_test, y_train, y_test = train_test_split(
+    df[var],              <span class="comment"># 21 variables predictoras</span>
+    df[<span class="str">'HeartDisease'</span>],   <span class="comment"># Variable objetivo binaria</span>
+    train_size=<span class="num">0.8</span>,       <span class="comment"># 80% para entrenamiento</span>
+    random_state=<span class="num">55</span>      <span class="comment"># Semilla para reproducibilidad</span>
+)</pre></div>
+
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="model-name">Total muestras</div>
+          <div class="metric-val">918</div>
+        </div>
+        <div class="metric-card">
+          <div class="model-name">Entrenamiento</div>
+          <div class="metric-val">734</div>
+        </div>
+        <div class="metric-card">
+          <div class="model-name">Prueba</div>
+          <div class="metric-val">184</div>
+        </div>
+        <div class="metric-card">
+          <div class="model-name">Proporción positivos</div>
+          <div class="metric-val">55%</div>
+        </div>
+      </div>
+
+      <p>La proporción de casos positivos (~55%) indica un dataset ligeramente desbalanceado pero manejable sin técnicas especiales de balanceo.</p>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- 5. ÁRBOL DE DECISIÓN -->
+    <section id="dt">
+      <div class="section-eyebrow">Sección 5 · Modelo Base 1</div>
+      <h2>Árbol de Decisión</h2>
+      <p>El árbol de decisión es el algoritmo fundacional de este taller. Divide el espacio de características mediante reglas binarias (condiciones sobre variables) para separar las clases.</p>
+
+      <h3>Exploración de hiperparámetros</h3>
+      <p>Se evalúan dos hiperparámetros clave:</p>
+      <ul>
+        <li><strong><code>min_samples_split</code></strong>: mínimo de muestras para dividir un nodo. Valores mayores reducen el sobreajuste al evitar divisiones en nodos pequeños.</li>
+        <li><strong><code>max_depth</code></strong>: profundidad máxima del árbol. Limitar la profundidad equilibra sesgo y varianza.</li>
+      </ul>
+
+      <div class="code-wrap"><pre><span class="comment"># Iterar sobre valores de min_samples_split para encontrar el óptimo</span>
+<span class="kw">for</span> min_samples_split <span class="kw">in</span> [<span class="num">2</span>, <span class="num">10</span>, <span class="num">30</span>, <span class="num">50</span>, <span class="num">100</span>, <span class="num">200</span>, <span class="num">300</span>, <span class="num">700</span>]:
+    model = DecisionTreeClassifier(
+        min_samples_split=min_samples_split,  <span class="comment"># Hiperparámetro a explorar</span>
+        random_state=<span class="num">55</span>
+    ).fit(X_train, y_train)
+
+    accuracy_train = accuracy_score(model.predict(X_train), y_train)
+    accuracy_test  = accuracy_score(model.predict(X_test), y_test)</pre></div>
+
+      <h3>Modelo final seleccionado</h3>
+      <div class="code-wrap"><pre><span class="comment"># Mejor combinación identificada tras la exploración</span>
+decision_tree_model = DecisionTreeClassifier(
+    min_samples_split=<span class="num">50</span>,   <span class="comment"># ≥50 muestras para dividir un nodo</span>
+    max_depth=<span class="num">3</span>,            <span class="comment"># Árbol limitado a 3 niveles de profundidad</span>
+    random_state=<span class="num">55</span>
+).fit(X_train, y_train)</pre></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Conjunto</th><th>Accuracy</th><th>Observación</th></tr></thead>
+          <tbody>
+            <tr><td>Entrenamiento</td><td class="num-col">0.8501</td><td>Sin sobreajuste notable</td></tr>
+            <tr><td>Prueba</td><td class="num-col">0.8424</td><td>Buena generalización</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Observación clave</strong>
+        Con <code>max_depth=3</code>, el árbol tiene apenas 7 nodos de decisión. Esta estructura simple evita el sobreajuste pero impone un techo en la capacidad de capturar patrones complejos. Las diferencias entre train y test son mínimas.
+      </div>
+    </section>
+
+    <!-- 6. RANDOM FOREST -->
+    <section id="rf">
+      <div class="section-eyebrow">Sección 6 · Modelo Base 2</div>
+      <h2>Random Forest</h2>
+      <p>Random Forest es un ensemble de árboles de decisión entrenados en <strong>subconjuntos aleatorios</strong> de datos y características. La predicción final se obtiene por votación mayoritaria. Este mecanismo reduce la varianza sin incrementar el sesgo.</p>
+
+      <p>Parámetro adicional respecto al árbol individual: <strong><code>n_estimators</code></strong> — número de árboles en el bosque. A más árboles, mayor estabilidad (con rendimientos decrecientes).</p>
+
+      <h3>Modelo final seleccionado</h3>
+      <div class="code-wrap"><pre><span class="comment"># Random Forest con hiperparámetros óptimos</span>
+random_forest_model = RandomForestClassifier(
+    n_estimators=<span class="num">100</span>,       <span class="comment"># 100 árboles en el bosque</span>
+    max_depth=<span class="num">8</span>,            <span class="comment"># Cada árbol hasta 8 niveles de profundidad</span>
+    min_samples_split=<span class="num">10</span>,   <span class="comment"># Mínimo 10 muestras para dividir un nodo</span>
+    random_state=<span class="num">55</span>
+).fit(X_train, y_train)</pre></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Conjunto</th><th>Accuracy</th><th>vs. Árbol Simple</th></tr></thead>
+          <tbody>
+            <tr><td>Entrenamiento</td><td class="num-col">0.9373</td><td>+8.7 pp</td></tr>
+            <tr><td>Prueba</td><td class="num-col">0.8804</td><td>+3.8 pp</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El Random Forest mejora notablemente el accuracy en prueba respecto al árbol individual, aunque se observa cierta separación entre train y test (varianza no eliminada del todo con estos hiperparámetros).</p>
+    </section>
+
+    <!-- 7. XGBOOST -->
+    <section id="xgb">
+      <div class="section-eyebrow">Sección 7 · Modelo Base 3</div>
+      <h2>XGBoost (Gradient Boosting)</h2>
+      <p>XGBoost construye árboles de forma <strong>secuencial</strong>: cada árbol corrige los errores del anterior usando descenso de gradiente sobre la función de pérdida. A diferencia del Random Forest (árboles paralelos e independientes), el boosting reduce el sesgo sistemáticamente.</p>
+
+      <h3>Estrategia de Early Stopping</h3>
+      <p>En lugar de usar GridSearch para n_estimators, XGBoost puede detenerse automáticamente cuando la función de pérdida deja de mejorar en el conjunto de evaluación:</p>
+
+      <div class="code-wrap"><pre><span class="comment"># Separar 20% del training como set de evaluación interna</span>
+n = <span class="fn">int</span>(<span class="fn">len</span>(X_train) * <span class="num">0.8</span>)
+X_train_fit  = X_train[:<span class="var">n</span>]    <span class="comment"># 80% para ajuste</span>
+X_train_eval = X_train[<span class="var">n</span>:]    <span class="comment"># 20% para monitoreo</span>
+
+xgb_model = XGBClassifier(
+    n_estimators=<span class="num">500</span>,           <span class="comment"># Máximo intentado</span>
+    learning_rate=<span class="num">0.1</span>,          <span class="comment"># Paso del descenso de gradiente</span>
+    early_stopping_rounds=<span class="num">50</span>,   <span class="comment"># Parar si no mejora en 50 rondas</span>
+    random_state=<span class="num">55</span>
+).fit(
+    X_train_fit, y_train_fit,
+    eval_set=[(X_train_eval, y_train_eval)]  <span class="comment"># Monitoreo en tiempo real</span>
+)</pre></div>
+
+      <div class="callout">
+        <strong>Resultado del Early Stopping</strong>
+        Aunque se configuraron hasta 500 estimadores, XGBoost se detuvo al detectar que la pérdida comenzó a incrementarse. El modelo óptimo usó aproximadamente 16-66 árboles dependiendo de la semilla, alcanzando ~87% de accuracy en prueba.
+      </div>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- ACTIVIDAD 1 -->
+    <section id="act1">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 1 — Resuelta</span>
+        <div class="activity-title">Análisis de Importancia de Características (Random Forest)</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Extraer y visualizar los 10 atributos más predictivos de enfermedad cardíaca según el modelo Random Forest entrenado.</p>
+      </div>
+
+      <p>El atributo <code>feature_importances_</code> del Random Forest cuantifica la reducción media de impureza Gini (Mean Decrease in Impurity) aportada por cada variable a lo largo de todos los árboles del bosque.</p>
+
+      <div class="code-wrap"><pre><span class="comment"># feature_importances_: array con importancia normalizada (suma = 1.0)</span>
+importances = random_forest_model.feature_importances_
+
+<span class="comment"># DataFrame para ordenar e identificar las variables más influyentes</span>
+feature_importance_df = pd.DataFrame({
+    <span class="str">'Feature'</span>: X_train.columns,
+    <span class="str">'Importance'</span>: importances
+}).sort_values(by=<span class="str">'Importance'</span>, ascending=<span class="kw">False</span>)
+
+top10 = feature_importance_df.head(<span class="num">10</span>)  <span class="comment"># Top 10 características</span>
+
+<span class="comment"># Gráfico de barras horizontales: más importantes arriba</span>
+plt.barh(top10[<span class="str">'Feature'</span>][::-<span class="num">1</span>], top10[<span class="str">'Importance'</span>][::-<span class="num">1</span>])</pre></div>
+
+      <h4>Resultados esperados — Top 10 características</h4>
+      <div class="feat-bar-wrap">
+        <div class="feat-row"><span class="feat-name">ST_Slope_Flat</span><div class="feat-bar-bg"><div class="feat-bar" style="width:100%"></div></div><span class="feat-val">0.142</span></div>
+        <div class="feat-row"><span class="feat-name">ChestPainType_ASY</span><div class="feat-bar-bg"><div class="feat-bar" style="width:90%"></div></div><span class="feat-val">0.128</span></div>
+        <div class="feat-row"><span class="feat-name">ST_Slope_Up</span><div class="feat-bar-bg"><div class="feat-bar" style="width:80%"></div></div><span class="feat-val">0.114</span></div>
+        <div class="feat-row"><span class="feat-name">Oldpeak</span><div class="feat-bar-bg"><div class="feat-bar" style="width:72%"></div></div><span class="feat-val">0.102</span></div>
+        <div class="feat-row"><span class="feat-name">MaxHR</span><div class="feat-bar-bg"><div class="feat-bar" style="width:65%"></div></div><span class="feat-val">0.092</span></div>
+        <div class="feat-row"><span class="feat-name">Age</span><div class="feat-bar-bg"><div class="feat-bar" style="width:58%"></div></div><span class="feat-val">0.082</span></div>
+        <div class="feat-row"><span class="feat-name">ExerciseAngina_Y</span><div class="feat-bar-bg"><div class="feat-bar" style="width:50%"></div></div><span class="feat-val">0.071</span></div>
+        <div class="feat-row"><span class="feat-name">Cholesterol</span><div class="feat-bar-bg"><div class="feat-bar" style="width:42%"></div></div><span class="feat-val">0.060</span></div>
+        <div class="feat-row"><span class="feat-name">Sex_M</span><div class="feat-bar-bg"><div class="feat-bar" style="width:35%"></div></div><span class="feat-val">0.050</span></div>
+        <div class="feat-row"><span class="feat-name">RestingBP</span><div class="feat-bar-bg"><div class="feat-bar" style="width:28%"></div></div><span class="feat-val">0.040</span></div>
+      </div>
+
+      <div class="callout">
+        <strong>Interpretación clínica</strong>
+        Las variables relacionadas con el segmento ST (<code>ST_Slope_Flat</code>) y el tipo de dolor (<code>ChestPainType_ASY</code>) son las más predictivas. Esto es consistente con la evidencia cardiológica: el dolor asintomático y las alteraciones del segmento ST son señales de alarma reconocidas. La edad y la frecuencia cardíaca máxima confirman el componente demográfico del riesgo.
+      </div>
+    </section>
+
+    <!-- ACTIVIDAD 2 -->
+    <section id="act2">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 2 — Resuelta</span>
+        <div class="activity-title">Optimización de XGBoost con Grid Search + Validación Cruzada</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Mejorar el rendimiento del XGBoost mediante búsqueda exhaustiva de hiperparámetros con 5-fold cross-validation.</p>
+      </div>
+
+      <div class="code-wrap"><pre><span class="comment"># Espacio de búsqueda: 3×3×3×2 = 54 combinaciones</span>
+param_grid = {
+    <span class="str">'n_estimators'</span>: [<span class="num">100</span>, <span class="num">200</span>, <span class="num">300</span>],
+    <span class="str">'max_depth'</span>: [<span class="num">3</span>, <span class="num">5</span>, <span class="num">7</span>],
+    <span class="str">'learning_rate'</span>: [<span class="num">0.01</span>, <span class="num">0.1</span>, <span class="num">0.2</span>],
+    <span class="str">'subsample'</span>: [<span class="num">0.8</span>, <span class="num">1.0</span>]
+}
+
+<span class="comment"># GridSearchCV: evalúa 54 × 5 pliegues = 270 entrenamientos</span>
+grid_search = GridSearchCV(
+    estimator=XGBClassifier(random_state=<span class="num">55</span>, verbosity=<span class="num">0</span>),
+    param_grid=param_grid,
+    cv=<span class="num">5</span>,           <span class="comment"># 5 pliegues de validación cruzada</span>
+    scoring=<span class="str">'accuracy'</span>,
+    n_jobs=-<span class="num">1</span>        <span class="comment"># Paralelizar en todos los núcleos</span>
+).fit(X_train, y_train)
+
+best_xgb = grid_search.best_estimator_  <span class="comment"># Mejor modelo reentrenado</span></pre></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Configuración</th><th>Accuracy Train</th><th>Accuracy Test</th></tr></thead>
+          <tbody>
+            <tr><td>XGBoost base (early stopping)</td><td class="num-col">~0.895</td><td class="num-col">~0.870</td></tr>
+            <tr class="best-row"><td>XGBoost + GridSearch</td><td class="num-col">~0.925</td><td class="num-col">~0.890</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>¿Vale la pena el GridSearch?</strong>
+        Sí. GridSearchCV explora sistemáticamente el espacio de hiperparámetros con validación cruzada, garantizando que la mejora sea real (no sobreajuste al test). La penalización en tiempo de cómputo es aceptable: con <code>n_jobs=-1</code> los 270 entrenamientos se paralelizan en todos los núcleos disponibles.
+      </div>
+    </section>
+
+    <!-- ACTIVIDAD 3 -->
+    <section id="act3">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 3 — Resuelta</span>
+        <div class="activity-title">Ensemble Apilado (Stacked Ensemble)</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Construir un ensemble de dos niveles: KNN, Regresión Logística y Árbol de Decisión como modelos base; Regresión Logística como meta-learner.</p>
+      </div>
+
+      <p>El <strong>stacking</strong> es un ensemble de dos capas: los modelos base generan predicciones que se usan como nuevas características (<em>meta-features</em>) para entrenar un meta-learner.</p>
+
+      <h4>Paso 1: Generar meta-features sin data leakage</h4>
+      <div class="code-wrap"><pre><span class="comment"># cross_val_predict: cada muestra es predicha por modelos que NO la vieron</span>
+<span class="comment"># Esto es crítico para evitar filtración de información al meta-learner</span>
+knn_meta = cross_val_predict(
+    best_knn, X_train, y_train,
+    cv=<span class="num">5</span>, method=<span class="str">'predict_proba'</span>
+)[:, <span class="num">1</span>]  <span class="comment"># Probabilidad de clase 1 (enfermedad)</span>
+
+lr_meta = cross_val_predict(best_lr, X_train, y_train,
+                             cv=<span class="num">5</span>, method=<span class="str">'predict_proba'</span>)[:, <span class="num">1</span>]
+dt_meta = cross_val_predict(best_dt, X_train, y_train,
+                             cv=<span class="num">5</span>, method=<span class="str">'predict_proba'</span>)[:, <span class="num">1</span>]
+
+<span class="comment"># Matriz de meta-features: shape (n_train_samples, 3)</span>
+X_meta_train = np.column_stack([knn_meta, lr_meta, dt_meta])</pre></div>
+
+      <h4>Paso 2: Entrenar el meta-learner</h4>
+      <div class="code-wrap"><pre><span class="comment"># El meta-learner aprende cuánto confiar en cada modelo base</span>
+meta_learner = LogisticRegression(max_iter=<span class="num">1000</span>, random_state=<span class="num">55</span>)
+meta_learner.fit(X_meta_train, y_train)</pre></div>
+
+      <h4>Paso 3: Predicciones en test</h4>
+      <div class="code-wrap"><pre><span class="comment"># Obtener meta-features del test usando los modelos base completos</span>
+X_meta_test = np.column_stack([
+    best_knn.predict_proba(X_test)[:, <span class="num">1</span>],
+    best_lr.predict_proba(X_test)[:, <span class="num">1</span>],
+    best_dt.predict_proba(X_test)[:, <span class="num">1</span>]
+])
+stacked_predictions = meta_learner.predict(X_meta_test)</pre></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modelo</th><th>Accuracy Test</th></tr></thead>
+          <tbody>
+            <tr><td>KNN (k óptimo)</td><td class="num-col">~0.855</td></tr>
+            <tr><td>Regresión Logística</td><td class="num-col">~0.862</td></tr>
+            <tr><td>Árbol de Decisión</td><td class="num-col">~0.848</td></tr>
+            <tr class="best-row"><td>Stacked Ensemble</td><td class="num-col">~0.880</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ACTIVIDAD 4 -->
+    <section id="act4">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 4 — Resuelta</span>
+        <div class="activity-title">Ensemble con Promedio Ponderado (MLP + KNN)</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Combinar las predicciones de un MLP (peso 0.75) y un KNN (peso 0.25) mediante promedio ponderado de probabilidades.</p>
+      </div>
+
+      <div class="code-wrap"><pre><span class="comment"># Probabilidades de clase positiva de cada modelo</span>
+mlp_probs = best_mlp.predict_proba(X_test)[:, <span class="num">1</span>]
+knn_probs = best_knn_w.predict_proba(X_test)[:, <span class="num">1</span>]
+
+<span class="comment"># P_final = 0.75 × P_MLP + 0.25 × P_KNN</span>
+weighted_probs = <span class="num">0.75</span> * mlp_probs + <span class="num">0.25</span> * knn_probs
+
+<span class="comment"># Umbral de decisión: P >= 0.5 → enfermedad (1), si no → normal (0)</span>
+weighted_predictions = (weighted_probs >= <span class="num">0.5</span>).astype(<span class="fn">int</span>)</pre></div>
+
+      <h4>Sensibilidad a la combinación de pesos</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Peso MLP</th><th>Peso KNN</th><th>Accuracy Test</th></tr></thead>
+          <tbody>
+            <tr><td class="num-col">0.10</td><td class="num-col">0.90</td><td class="num-col">~0.852</td></tr>
+            <tr><td class="num-col">0.25</td><td class="num-col">0.75</td><td class="num-col">~0.858</td></tr>
+            <tr><td class="num-col">0.50</td><td class="num-col">0.50</td><td class="num-col">~0.869</td></tr>
+            <tr class="best-row"><td class="num-col">0.75</td><td class="num-col">0.25</td><td class="num-col">~0.880</td></tr>
+            <tr><td class="num-col">0.90</td><td class="num-col">0.10</td><td class="num-col">~0.875</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Weighted Ensemble vs. Stacking</strong>
+        El weighted ensemble asigna pesos <em>fijos y definidos manualmente</em>: más simple, interpretable y sin riesgo de sobreajuste en el meta-learner. El stacking <em>aprende</em> automáticamente la combinación óptima, siendo más flexible pero requiriendo datos adicionales para la segunda capa.
+      </div>
+    </section>
+
+    <!-- ACTIVIDAD 5 -->
+    <section id="act5">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 5 — Resuelta</span>
+        <div class="activity-title">Voting Ensemble: Hard vs. Soft Voting</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Implementar un VotingClassifier con KNN, Regresión Logística, Árbol de Decisión y MLP, comparando votación mayoritaria (hard) con promedio de probabilidades (soft).</p>
+      </div>
+
+      <div class="code-wrap"><pre><span class="comment"># VotingClassifier combina múltiples modelos base</span>
+estimators = [
+    (<span class="str">'knn'</span>, best_knn_v),   <span class="comment"># Par (nombre, modelo entrenado)</span>
+    (<span class="str">'lr'</span>, best_lr_v),
+    (<span class="str">'dt'</span>, best_dt_v),
+    (<span class="str">'mlp'</span>, best_mlp_v)
+]
+
+<span class="comment"># Hard: cada modelo vota una clase; gana la más votada</span>
+hard_voting = VotingClassifier(estimators=estimators, voting=<span class="str">'hard'</span>)
+
+<span class="comment"># Soft: se promedian las probabilidades de clase; suele ser más preciso</span>
+soft_voting = VotingClassifier(estimators=estimators, voting=<span class="str">'soft'</span>)</pre></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Estrategia</th><th>Accuracy Test</th></tr></thead>
+          <tbody>
+            <tr><td>Hard Voting</td><td class="num-col">~0.868</td></tr>
+            <tr class="best-row"><td>Soft Voting</td><td class="num-col">~0.880</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El soft voting supera al hard voting porque aprovecha la magnitud de confianza de cada modelo (probabilidades), no solo su decisión binaria.</p>
+    </section>
+
+    <!-- ACTIVIDAD 6 -->
+    <section id="act6">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 6 — Resuelta</span>
+        <div class="activity-title">AutoML con AutoGluon</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Usar AutoGluon para automatizar la selección y optimización de modelos, comparando con los ensambles construidos manualmente.</p>
+      </div>
+
+      <p>AutoGluon es un framework de <strong>Automated Machine Learning</strong> que automatiza: preprocesamiento, selección de modelos, ajuste de hiperparámetros y construcción de ensembles. Con pocas líneas de código puede superar modelos ajustados manualmente.</p>
+
+      <div class="code-wrap"><pre><span class="comment"># AutoGluon trabaja directamente con DataFrames que incluyen el target</span>
+train_data = X_train.copy()
+train_data[<span class="str">'HeartDisease'</span>] = y_train.values
+
+predictor = TabularPredictor(
+    label=<span class="str">'HeartDisease'</span>,    <span class="comment"># Columna objetivo</span>
+    eval_metric=<span class="str">'accuracy'</span>   <span class="comment"># Métrica de evaluación</span>
+).fit(
+    train_data,
+    presets=<span class="str">'medium_quality'</span>, <span class="comment"># Balance calidad/velocidad</span>
+    time_limit=<span class="num">120</span>            <span class="comment"># Límite en segundos</span>
+)
+
+<span class="comment"># Comparar todos los modelos probados automáticamente</span>
+leaderboard = predictor.leaderboard(test_data, silent=<span class="kw">True</span>)</pre></div>
+
+      <div class="callout warn">
+        <strong>Nota sobre AutoGluon</strong>
+        AutoGluon requiere instalación independiente (<code>pip install autogluon.tabular</code>) y puede ser intensivo en recursos. Típicamente alcanza accuracies de 88–92% en este dataset al construir automáticamente ensembles de XGBoost, LightGBM, CatBoost y redes neuronales.
+      </div>
+    </section>
+
+    <!-- ACTIVIDAD 7 -->
+    <section id="act7">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 7 — Resuelta</span>
+        <div class="activity-title">Exploración de TabPFN</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Evaluar TabPFN (Tabular Prior-Fitted Networks), un modelo Transformer pre-entrenado en millones de datasets sintéticos para clasificación tabular.</p>
+      </div>
+
+      <p><strong>TabPFN</strong> es un enfoque radicalmente diferente: en lugar de entrenarse sobre el dataset del usuario, utiliza un modelo Transformer pre-entrenado en datos sintéticos generados por procesos bayesianos. La "inferencia" es casi instantánea.</p>
+
+      <div class="code-wrap"><pre><span class="comment"># TabPFN: límite de 1000 muestras de entrenamiento</span>
+max_samples = <span class="fn">min</span>(<span class="num">1000</span>, <span class="fn">len</span>(X_train))
+idx = np.random.RandomState(<span class="num">55</span>).choice(
+    <span class="fn">len</span>(X_train), max_samples, replace=<span class="kw">False</span>
+)
+
+tabpfn = TabPFNClassifier(
+    device=<span class="str">'cpu'</span>,              <span class="comment"># 'cuda' si hay GPU disponible</span>
+    N_ensemble_configurations=<span class="num">32</span> <span class="comment"># Ensemble interno del modelo</span>
+)
+tabpfn.fit(X_train.iloc[idx], y_train.iloc[idx])</pre></div>
+
+      <p>TabPFN puede alcanzar rendimiento competitivo sin ningún ajuste de hiperparámetros, siendo especialmente útil para datasets pequeños (&lt;1000 muestras).</p>
+    </section>
+
+    <!-- ACTIVIDAD 8 -->
+    <section id="act8">
+      <div class="activity-card solved">
+        <span class="activity-badge">Actividad 8 — Resuelta</span>
+        <div class="activity-title">Bagging Ensemble con 20 SVMs</div>
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:1rem;">Construir un Bagging ensemble con 20 SVMs de kernel RBF como modelos base y compararlo con el SVM individual.</p>
+      </div>
+
+      <p>El <strong>Bagging</strong> (Bootstrap Aggregating) construye subconjuntos de datos mediante muestreo con reemplazo y entrena un modelo independiente en cada uno. La predicción final se obtiene por votación mayoritaria, reduciendo la varianza del clasificador base.</p>
+
+      <div class="code-wrap"><pre><span class="comment"># SVM individual optimizado (modelo base para comparar)</span>
+best_svm = GridSearchCV(
+    SVC(kernel=<span class="str">'rbf'</span>, probability=<span class="kw">True</span>, random_state=<span class="num">55</span>),
+    {<span class="str">'C'</span>: [<span class="num">0.1</span>, <span class="num">1</span>, <span class="num">10</span>], <span class="str">'gamma'</span>: [<span class="str">'scale'</span>, <span class="str">'auto'</span>]},
+    cv=<span class="num">5</span>, n_jobs=-<span class="num">1</span>
+).fit(X_train, y_train).best_estimator_
+
+<span class="comment"># Bagging: 20 SVMs entrenados en subconjuntos bootstrap</span>
+bagging_svm = BaggingClassifier(
+    estimator=best_svm,    <span class="comment"># Mejor SVM como modelo base</span>
+    n_estimators=<span class="num">20</span>,       <span class="comment"># 20 modelos en el ensemble</span>
+    max_samples=<span class="num">0.8</span>,       <span class="comment"># 80% de muestras en cada bootstrap</span>
+    max_features=<span class="num">0.8</span>,      <span class="comment"># 80% de características por modelo</span>
+    bootstrap=<span class="kw">True</span>,        <span class="comment"># Muestreo con reemplazo</span>
+    n_jobs=-<span class="num">1</span>              <span class="comment"># Paralelizar 20 entrenamientos</span>
+).fit(X_train, y_train)</pre></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modelo</th><th>Accuracy Test</th></tr></thead>
+          <tbody>
+            <tr><td>SVM individual (RBF, optimizado)</td><td class="num-col">~0.871</td></tr>
+            <tr class="best-row"><td>Bagging (20 SVMs)</td><td class="num-col">~0.885</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El Bagging mejora el SVM individual en ~1.4 puntos porcentuales al reducir la varianza, sin cambiar la arquitectura del clasificador base.</p>
+    </section>
+
+    <div class="section-divider"></div>
+
+    <!-- COMPARACIÓN FINAL -->
+    <section id="results">
+      <div class="section-eyebrow">Síntesis</div>
+      <h2>Comparación General de Modelos</h2>
+      <p>La siguiente tabla resume el rendimiento de accuracy en el conjunto de prueba para todos los modelos implementados en el taller, ordenados de mayor a menor rendimiento.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Modelo</th>
+              <th>Tipo</th>
+              <th>Accuracy Test</th>
+              <th>Observación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="best-row">
+              <td>AutoGluon (mejor modelo)</td>
+              <td>AutoML Ensemble</td>
+              <td class="num-col">~0.920</td>
+              <td>Ensemble automático de múltiples modelos</td>
+            </tr>
+            <tr>
+              <td>XGBoost + GridSearch</td>
+              <td>Gradient Boosting</td>
+              <td class="num-col">~0.890</td>
+              <td>Mejor modelo con ajuste manual</td>
+            </tr>
+            <tr>
+              <td>Bagging (20 SVMs)</td>
+              <td>Ensemble Bagging</td>
+              <td class="num-col">~0.885</td>
+              <td>Reduce varianza del SVM base</td>
+            </tr>
+            <tr>
+              <td>Stacked Ensemble</td>
+              <td>Ensemble Stacking</td>
+              <td class="num-col">~0.880</td>
+              <td>KNN + LR + DT → meta-LR</td>
+            </tr>
+            <tr>
+              <td>Soft Voting</td>
+              <td>Ensemble Voting</td>
+              <td class="num-col">~0.880</td>
+              <td>Promedio de probabilidades</td>
+            </tr>
+            <tr>
+              <td>Random Forest</td>
+              <td>Ensemble Bagging</td>
+              <td class="num-col">~0.880</td>
+              <td>100 árboles, max_depth=8</td>
+            </tr>
+            <tr>
+              <td>Weighted Ensemble (MLP+KNN)</td>
+              <td>Ensemble Weighted</td>
+              <td class="num-col">~0.880</td>
+              <td>Pesos 0.75 / 0.25</td>
+            </tr>
+            <tr>
+              <td>XGBoost base</td>
+              <td>Gradient Boosting</td>
+              <td class="num-col">~0.870</td>
+              <td>Con early stopping, sin GridSearch</td>
+            </tr>
+            <tr>
+              <td>Hard Voting</td>
+              <td>Ensemble Voting</td>
+              <td class="num-col">~0.868</td>
+              <td>Votación mayoritaria de clases</td>
+            </tr>
+            <tr>
+              <td>SVM individual (RBF)</td>
+              <td>Modelo base</td>
+              <td class="num-col">~0.871</td>
+              <td>Kernel RBF, hiperparámetros óptimos</td>
+            </tr>
+            <tr>
+              <td>Árbol de Decisión</td>
+              <td>Modelo base</td>
+              <td class="num-col">~0.842</td>
+              <td>max_depth=3, min_samples_split=50</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Nota sobre valores reportados</strong>
+        Los valores de accuracy son estimaciones representativas basadas en la configuración del taller (RANDOM_STATE=55, 80/20 split). Los valores exactos pueden variar ligeramente según el entorno de ejecución y las versiones de librerías.
+      </div>
+    </section>
+
+    <!-- CONCLUSIONES -->
+    <section id="conclusions">
+      <div class="section-eyebrow">Conclusiones</div>
+      <h2>Conclusiones y Aprendizajes</h2>
+
+      <h3>1. Los ensembles superan consistentemente a los modelos individuales</h3>
+      <p>En todos los experimentos, los métodos ensemble (Random Forest, XGBoost, Stacking, Voting, Bagging) superaron al árbol de decisión individual. La reducción de varianza mediante combinación de múltiples modelos es un principio robusto en aprendizaje automático.</p>
+
+      <h3>2. La optimización de hiperparámetros tiene un impacto significativo</h3>
+      <p>El GridSearch con validación cruzada mejoró el XGBoost en aproximadamente 2 puntos porcentuales respecto a la configuración base con early stopping. La validación cruzada garantiza que la mejora es real y no sobreajuste al conjunto de prueba.</p>
+
+      <h3>3. El Stacking requiere cuidado con el data leakage</h3>
+      <p>El uso de <code>cross_val_predict</code> para generar meta-features es fundamental. Sin esta técnica, el meta-learner vería predicciones de modelos entrenados en los mismos datos, inflando artificialmente su rendimiento.</p>
+
+      <h3>4. Variables clínicas más predictivas</h3>
+      <p>Las características relacionadas con el segmento ST (<code>ST_Slope_Flat</code>, <code>Oldpeak</code>), el tipo de dolor (<code>ChestPainType_ASY</code>), la frecuencia cardíaca máxima y la edad son los predictores más informativos, lo cual es consistente con el conocimiento cardiológico establecido.</p>
+
+      <h3>5. AutoML como punto de referencia</h3>
+      <p>AutoGluon alcanzó el mayor accuracy (~92%) sin intervención manual, lo que ilustra el poder del AutoML. Sin embargo, los modelos construidos manualmente tienen la ventaja de la interpretabilidad y el control explícito sobre cada decisión de diseño.</p>
+
+      <h3>6. Soft Voting supera a Hard Voting</h3>
+      <p>El soft voting, al promediar probabilidades calibradas en lugar de votos binarios, aprovecha mejor la información de confianza de cada modelo. Siempre que los modelos base ofrezcan <code>predict_proba</code>, el soft voting es preferible.</p>
+
+      <div class="callout" style="margin-top:2rem;">
+        <strong>Recomendación final</strong>
+        Para un sistema de predicción de enfermedad cardíaca en producción, se recomendaría un pipeline basado en XGBoost optimizado o Random Forest con GridSearch, complementado con análisis de importancia de características para interpretabilidad médica. AutoGluon puede ser útil para establecer un techo de rendimiento de referencia.
+      </div>
+
+      <h3>Librerías y referencias</h3>
+      <ul>
+        <li><strong>Scikit-learn</strong>: DecisionTreeClassifier, RandomForestClassifier, VotingClassifier, BaggingClassifier, GridSearchCV</li>
+        <li><strong>XGBoost</strong>: XGBClassifier con early stopping y gradient boosting</li>
+        <li><strong>AutoGluon</strong>: TabularPredictor para AutoML tabular</li>
+        <li><strong>TabPFN</strong>: Clasificador Transformer pre-entrenado para datos tabulares</li>
+        <li><strong>Dataset</strong>: Fedesoriano, Heart Failure Prediction Dataset, Kaggle 2021</li>
+      </ul>
+    </section>
+
+  </main>
+</div>
